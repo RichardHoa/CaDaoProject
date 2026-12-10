@@ -8,7 +8,7 @@ Search flow:
 3. Keyword Expansion: Similar keyword search with literal lookup fallback
 4. No literal-first search on user query
 
-Frontend displays: poem, meaning, keywords, matched keyword, accuracy %
+Frontend displays: poem, meaning, keywords, matched keyword, relevance %
 """
 
 import json
@@ -38,6 +38,7 @@ except ImportError as _import_err:
 load_dotenv()
 
 from app.i18n import TRANSLATIONS
+from app.search_engine import KEYWORD_TOP, SearchEngine, clean_category_string
 import paths
 
 app = Flask(__name__)
@@ -61,6 +62,7 @@ DECOMPOSED_SIMILARITY_THRESHOLD = 0.45
 KEYWORD_SIMILARITY_THRESHOLD = 0.60
 TARGET_RESULTS = 20
 TOP_K_KEYWORDS = 10
+SEARCH_PIPELINE = os.getenv("SEARCH_PIPELINE", "hybrid").strip().lower()
 
 # Initialize SentenceTransformer Model (only when ML libs are available)
 embedding_model = None
@@ -85,6 +87,8 @@ vector_to_poem_map = []
 keyword_to_poem_map = {}
 advice_data = []
 advice_index_data = None
+search_engine = None
+entry_id_map = {}
 
 
 def load_data():
@@ -92,7 +96,7 @@ def load_data():
     global poems_data, poem_embeddings, poem_index
     global keywords_list, keyword_embeddings, keyword_index
     global vector_to_poem_map, keyword_to_poem_map, advice_data
-    global advice_index_data
+    global advice_index_data, search_engine, entry_id_map
     global DATA_LOADED
 
     # Always load advice data (needed for QA, no ML dependency)
@@ -153,6 +157,11 @@ def load_data():
                     keyword_to_poem_map[kw].append(i)
 
         print(f"Loaded {len(poems_data)} poems, {len(keywords_list)} keywords")
+
+        entry_id_map = load_entry_id_map()
+        print("Building hybrid search indexes...")
+        search_engine = SearchEngine(poems_data, dense_retrieve, match_keywords, rerank)
+        print(f"Search pipeline: {SEARCH_PIPELINE}")
 
         DATA_LOADED = True
     except Exception as e:
@@ -320,8 +329,49 @@ def get_poem_explanation_from_db(poem_text):
     return ""
 
 
-def clean_category_string(c):
-    return c.replace('(', '').replace(')', '').strip().lower()
+def load_entry_id_map():
+    """Entry text -> wiki id, so the search path needs no database query per result."""
+    id_map = {}
+    try:
+        conn = sqlite3.connect(paths.WIKI_DB)
+        for poem_id, poem_text in conn.execute("SELECT id, poem FROM wiki"):
+            if poem_text:
+                id_map.setdefault(poem_text.strip(), poem_id)
+        conn.close()
+    except Exception as e:
+        print(f"Error building poem ID map: {e}")
+    return id_map
+
+
+def dense_retrieve(query, n_entries):
+    """Dense retriever for the hybrid engine: the query as typed, no similarity threshold."""
+    matches = search_poems_by_embedding(
+        embed_text(query), threshold=float("-inf"), limit=n_entries
+    )
+    return [(poem_idx, match_type) for poem_idx, _, match_type in matches]
+
+
+def match_keywords(query):
+    return search_keywords(embed_text(query), KEYWORD_TOP)
+
+
+def rerank(pairs):
+    return [float(score) for score in reranker_model.predict([list(pair) for pair in pairs])]
+
+
+def hybrid_search(query, category_filter=None, top_n=TARGET_RESULTS):
+    return [
+        {
+            "id": entry_id_map.get(r.entry["poem"].strip()),
+            "poem": r.entry["poem"],
+            "meaning": r.entry.get("explanation", ""),
+            "category": r.entry.get("category", ""),
+            "keywords": r.entry.get("keywords", ""),
+            "matched_keyword": r.label,
+            "score": r.score,
+        }
+        for r in search_engine.search(query, category_filter, top_n)
+    ]
 
 
 def search_poems(query, category_filter=None, top_n=TARGET_RESULTS):
@@ -500,7 +550,10 @@ def search():
         print(f"  [WARN] Search requested but DATA_LOADED is False. Returning 'no data'.")
         return jsonify({"results": [], "info": "Semantic search data not found."})
 
-    results = search_poems(query, category, top_n)
+    if SEARCH_PIPELINE == "legacy":
+        results = search_poems(query, category, top_n)
+    else:
+        results = hybrid_search(query, category, top_n)
     return jsonify({"results": results})
 
 

@@ -84,46 +84,6 @@ That's all a user of the site needs. The next section is only for people who wan
 
 ---
 
-## Repo layout
-
-```
-app/                       ★ the web app (Flask)
-  server.py                  everything the site does
-  i18n.py                    UI strings (vi / en)
-  templates/  static/        frontend
-pipeline/                  ★ steps that build the data (see below)
-  split_spreads.py           Step 1: split 2-page spreads
-  ocr_editor/                Step 2: OCR editor web tool (macOS)
-  review_app/                Step 3: human review web tool
-  enrich_metadata.py         Step 4: LLM explanation + keywords
-  build_search_index.py      Step 5: search index
-  build_advice_index.py      Step 6: Q&A index
-tools/                     one-off helpers
-  cut_pages.py               remove pages from a PDF
-  apple_ocr.py               standalone Apple Vision OCR CLI (not part of the pipeline)
-  check_indexes.py           sanity-check the search index files
-  learning_data_csv.py       learning data JSON <-> CSV
-  learning_data_text.py      learning data JSON <-> plain text
-paths.py                   every data path, resolved from the repo root
-data/
-  source/                    scanned PDFs: 1.pdf, 2.pdf, 1-split.pdf, 2-split.pdf
-  ocr/                       entries-extracted.csv (OCR editor output)
-  images/                    <id>.png, the cropped scan of each entry
-  review/                    input.csv, reviewed.csv, review_state.json
-  enrichment/                keywords.json (in git), .keywords_embeddings.json (cache)
-  wiki/                      wiki.csv (master dataset, in git), wiki.db (built from wiki.csv)
-  indexes/                   embeddings.pkl, keywords.pkl, advice_index.pkl
-  advice/                    advice.csv
-  learning/                  learning-data.json, user_interpretations.txt (in git)
-docs/
-  guidelines/                rules for AI coding assistants
-  agents/                    config for agent skills
-GLOSSARY.md                domain terms
-Makefile                   dev / prod / stop / status / logs
-```
-
----
-
 ## Rebuilding the data from scratch (most people can skip this)
 
 You only need this section if you are changing the dataset itself: fixing OCR errors, adding entries, changing the explanations, or re-tuning the search index. Everything in it has already been run once and its results are the files above.
