@@ -162,7 +162,7 @@ class SearchEngine:
                 hit for hit in fused
                 if clean_category_string(self.entries[hit.index].get("category", "")) == wanted
             ]
-        reranked = self._rerank(query, filtered[:RERANK_POOL])
+        reranked = self._rerank(query, filtered[:max(RERANK_POOL, k)])
         relevant = [(hit, score) for hit, score in reranked if score >= RELEVANCE_CUTOFF]
         if relevant:
             results = [SearchResult(self.entries[hit.index], hit.label, score) for hit, score in relevant[:k]]

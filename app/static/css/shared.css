@@ -382,3 +382,13 @@ h1 {
     }
 }
 
+/* Wait Estimate countdown, used by Search and QnA */
+.countdown-timer {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+  color: var(--color-green);
+  background: rgba(17, 119, 51, 0.1);
+  padding: 0.3125rem 0.75rem;
+  border-radius: 0.5rem;
+  font-size: 1.1rem;
+}

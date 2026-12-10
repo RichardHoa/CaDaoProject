@@ -185,3 +185,13 @@ def test_only_the_top_three_keywords_are_used():
 def test_k_also_limits_suggestions():
     results = make_engine(reranker=lambda pairs: [0.01] * len(pairs)).search("xyz", k=3)
     assert len(results) == 3
+
+
+def test_k_can_return_up_to_100_entries():
+    many = [
+        {"poem": f"Trăng tròn đêm thứ {i}", "meaning": "Trăng sáng.", "category": "(CA DAO)", "keywords": "Trăng"}
+        for i in range(120)
+    ]
+    engine = SearchEngine(many, FakeDense([(i, DENSE_LABEL) for i in range(120)]), FakeKeywords(), constant_reranker)
+
+    assert len(engine.search("trăng tròn", k=100)) == 100

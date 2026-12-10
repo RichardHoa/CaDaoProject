@@ -27,6 +27,7 @@ data/review/
 data/indexes/
 data/advice/
 data/_archive/
+data/timings/
 data/wiki/wiki.db
 data/enrichment/.keywords_embeddings.json
 data/learning/learning-data.csv

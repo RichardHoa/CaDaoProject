@@ -2,23 +2,24 @@ document.addEventListener('DOMContentLoaded', function () {
     const searchInput = document.getElementById('searchInput');
     const searchBtn = document.getElementById('searchBtn');
     const categorySelect = document.getElementById('categorySelect');
+    const resultCountSelect = document.getElementById('resultCountSelect');
     const resultsDiv = document.getElementById('results');
 
     function performSearch() {
         const query = searchInput.value.trim();
         const category = categorySelect ? categorySelect.value : 'All';
+        const resultCount = resultCountSelect ? resultCountSelect.value : '20';
 
         if (query.length === 0) {
             resultsDiv.innerHTML = `<div class="no-results" aria-live="polite">${i18n.search_no_input}</div>`;
             return;
         }
 
-        // 3s Progress Bar logic
         resultsDiv.innerHTML = `
             <div class="search-progress">
                 <div class="progress-info">
                     <span class="status-text">${i18n.search_status_finding}</span>
-                    <span class="countdown-timer">3s</span>
+                    <span class="countdown-timer"></span>
                 </div>
                 <div class="progress-track">
                     <div class="progress-fill" id="searchProgressFill"></div>
@@ -26,41 +27,16 @@ document.addEventListener('DOMContentLoaded', function () {
             </div>
         `;
 
-        const progressFill = document.getElementById('searchProgressFill');
-        const timerText = document.querySelector('.countdown-timer');
-        let progress = 0;
-        let timeLeft = 3;
+        const wait = startWaitProgress({
+            fill: document.getElementById('searchProgressFill'),
+            timer: resultsDiv.querySelector('.countdown-timer'),
+            estimateMs: waitEstimates.search,
+        });
 
-        // Animate from 0 to 90% over 3 seconds (30 steps of 100ms)
-        const intervalTime = 100;
-        const totalSteps = 3000 / intervalTime;
-        const progressIncrement = 90 / totalSteps;
-
-        const progressInterval = setInterval(() => {
-            progress += progressIncrement;
-            if (progress > 90) progress = 90;
-            if (progressFill) progressFill.style.width = progress + '%';
-        }, intervalTime);
-
-        const timerInterval = setInterval(() => {
-            timeLeft--;
-            if (timeLeft < 0) timeLeft = 0;
-            if (timerText) timerText.textContent = timeLeft + 's';
-        }, 1000);
-
-        fetch('/search?q=' + encodeURIComponent(query) + '&cat=' + encodeURIComponent(category))
+        fetch('/search?q=' + encodeURIComponent(query) + '&cat=' + encodeURIComponent(category) + '&k=' + encodeURIComponent(resultCount))
             .then(response => response.json())
             .then(data => {
-                // Clear intervals
-                clearInterval(progressInterval);
-                clearInterval(timerInterval);
-
-                // Instantly animate to 100%
-                if (progressFill) {
-                    progressFill.style.transition = 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1)';
-                    progressFill.style.width = '100%';
-                }
-                if (timerText) timerText.textContent = '0s';
+                wait.finish();
 
                 // Brief pause for the transition animation
                 setTimeout(() => {
@@ -104,8 +80,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }, 400);
             })
             .catch(err => {
-                clearInterval(progressInterval);
-                clearInterval(timerInterval);
+                wait.stop();
                 resultsDiv.innerHTML = `<div class="no-results" aria-live="polite">${i18n.search_error}</div>`;
                 console.error('Search error:', err);
             });
@@ -116,6 +91,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (e.key === 'Enter') performSearch();
     });
     if (categorySelect) categorySelect.addEventListener('change', performSearch);
+    if (resultCountSelect) resultCountSelect.addEventListener('change', performSearch);
 
     // Handle suggested search clicks
     const exampleBtns = document.querySelectorAll('.example-btn');

@@ -65,3 +65,8 @@ LEARNING_JSON = os.path.join(LEARNING_DIR, "learning-data.json")
 LEARNING_CSV = os.path.join(LEARNING_DIR, "learning-data.csv")
 LEARNING_TXT = os.path.join(LEARNING_DIR, "learning-data.txt")
 INTERPRETATIONS_TXT = os.path.join(LEARNING_DIR, "user_interpretations.txt")
+
+# Wait Estimate timing logs (written by the server)
+TIMINGS_DIR = os.path.join(DATA_DIR, "timings")
+SEARCH_TIMINGS_JSONL = os.path.join(TIMINGS_DIR, "search.jsonl")
+QA_TIMINGS_JSONL = os.path.join(TIMINGS_DIR, "qa.jsonl")

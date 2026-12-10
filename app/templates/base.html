@@ -33,6 +33,7 @@
 
     <script>
       const i18n = {{ t | tojson | safe }};
+      const waitEstimates = {{ wait_estimates | tojson }};
       function setLanguage(l) {
         document.cookie = "lang=" + l + "; path=/; max-age=31536000;";
         window.location.reload();
@@ -48,6 +49,8 @@
         return categoryLabels[(category || "").trim()] || category;
       }
     </script>
+
+    <script src="{{ url_for('static', filename='js/wait-progress.js') }}"></script>
 
     {% block head %}{% endblock %}
   </head>
@@ -90,10 +93,10 @@
       <p>
         {{ t.footer_advisor }}
         <a
-          href="https://fulbright.edu.vn/our-team/le-nguyen-tuong-van/"
+          href="https://www.digitizingvietnam.com/vi"
           target="_blank"
           rel="noopener noreferrer"
-          >Lê Nguyễn Tường Vân</a
+          >Digitizing Vietnam</a
         >
       </p>
     </footer>

@@ -54,7 +54,8 @@ main {
     align-items: center;
 }
 
-#categorySelect {
+#categorySelect,
+#resultCountSelect {
     appearance: none;
     -webkit-appearance: none;
     background: transparent;
@@ -431,7 +432,8 @@ main {
         width: 100%;
     }
     
-    #categorySelect {
+    #categorySelect,
+    #resultCountSelect {
         width: 100%;
         padding: 0.5rem 0;
     }

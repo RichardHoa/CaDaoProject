@@ -39,9 +39,13 @@ load_dotenv()
 
 from app.i18n import TRANSLATIONS
 from app.search_engine import KEYWORD_TOP, SearchEngine, clean_category_string
+from app.wait_estimate import WaitEstimator
 import paths
 
 app = Flask(__name__)
+
+search_wait = WaitEstimator(paths.SEARCH_TIMINGS_JSONL, default_ms=3000)
+qa_wait = WaitEstimator(paths.QA_TIMINGS_JSONL, default_ms=25000)
 
 @app.context_processor
 def inject_translations():
@@ -49,6 +53,10 @@ def inject_translations():
     if lang not in TRANSLATIONS:
         lang = 'vi'
     return dict(lang=lang, t=TRANSLATIONS[lang])
+
+@app.context_processor
+def inject_wait_estimates():
+    return dict(wait_estimates={"search": search_wait.estimate_ms(), "qa": qa_wait.estimate_ms()})
 
 @app.after_request
 def log_request(response):
@@ -61,6 +69,7 @@ SIMILARITY_THRESHOLD = 0.6
 DECOMPOSED_SIMILARITY_THRESHOLD = 0.45
 KEYWORD_SIMILARITY_THRESHOLD = 0.60
 TARGET_RESULTS = 20
+MAX_RESULTS = 100
 TOP_K_KEYWORDS = 10
 SEARCH_PIPELINE = os.getenv("SEARCH_PIPELINE", "hybrid").strip().lower()
 
@@ -401,7 +410,7 @@ def search_poems(query, category_filter=None, top_n=TARGET_RESULTS):
     # Step 1: Semantic Match (Original Query)
     print(f"  [1] Searching poems semantically with '{query_lower}'...")
     poem_matches = search_poems_by_embedding(
-        query_embedding, SIMILARITY_THRESHOLD, limit=50
+        query_embedding, SIMILARITY_THRESHOLD, limit=max(50, top_n)
     )
     for poem_idx, score, match_type in poem_matches:
         add_candidate(poem_idx, score, match_type)
@@ -538,7 +547,7 @@ def search():
     """Search endpoint - returns up to 20 poems"""
     query = request.args.get("q", "")
     category = request.args.get("cat", "")
-    top_n = request.args.get("k", TARGET_RESULTS, type=int)
+    top_n = min(max(request.args.get("k", TARGET_RESULTS, type=int), 1), MAX_RESULTS)
 
     if not query:
         return jsonify({"results": []})
@@ -550,10 +559,12 @@ def search():
         print(f"  [WARN] Search requested but DATA_LOADED is False. Returning 'no data'.")
         return jsonify({"results": [], "info": "Semantic search data not found."})
 
+    started = time.perf_counter()
     if SEARCH_PIPELINE == "legacy":
         results = search_poems(query, category, top_n)
     else:
         results = hybrid_search(query, category, top_n)
+    search_wait.record((time.perf_counter() - started) * 1000)
     return jsonify({"results": results})
 
 
@@ -574,6 +585,7 @@ def api_qa():
 
     # Try embedding-based search + LLM generation first if search & index are available
     if advice_index_data and SEARCH_AVAILABLE and embedding_model:
+        started = time.perf_counter()
         try:
             # 1. Embed user concern
             q_emb = embedding_model.encode([concern], convert_to_numpy=True)
@@ -711,6 +723,7 @@ def api_qa():
             elegant_answer = result_json.get("elegant_answer", "")
             selected_poem = top_poems[selected_idx]
 
+            qa_wait.record((time.perf_counter() - started) * 1000)
             return jsonify({
                 "poem": selected_poem["poem"],
                 "advice": elegant_answer,
