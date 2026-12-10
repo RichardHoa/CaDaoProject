@@ -2,13 +2,13 @@ document.addEventListener('DOMContentLoaded', function () {
     const searchInput = document.getElementById('searchInput');
     const searchBtn = document.getElementById('searchBtn');
     const categorySelect = document.getElementById('categorySelect');
-    const resultCountSelect = document.getElementById('resultCountSelect');
     const resultsDiv = document.getElementById('results');
 
     function performSearch() {
         const query = searchInput.value.trim();
         const category = categorySelect ? categorySelect.value : 'All';
-        const resultCount = resultCountSelect ? resultCountSelect.value : '20';
+        const checkedCount = document.querySelector('input[name="resultCount"]:checked');
+        const resultCount = checkedCount ? checkedCount.value : '20';
 
         if (query.length === 0) {
             resultsDiv.innerHTML = `<div class="no-results" aria-live="polite">${i18n.search_no_input}</div>`;
@@ -91,7 +91,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (e.key === 'Enter') performSearch();
     });
     if (categorySelect) categorySelect.addEventListener('change', performSearch);
-    if (resultCountSelect) resultCountSelect.addEventListener('change', performSearch);
+    document.querySelectorAll('input[name="resultCount"]').forEach(radio => {
+        radio.addEventListener('change', performSearch);
+    });
 
     // Handle suggested search clicks
     const exampleBtns = document.querySelectorAll('.example-btn');

@@ -10,7 +10,7 @@
     
     <div class="search-bar-wrapper">
         <div class="search-container">
-            <div class="category-select-wrapper">
+            <div class="category-select-wrapper" data-select-menu>
                 <select id="categorySelect" aria-label="{{ t.category_aria }}">
                     <option value="All">{{ t.wiki_category_all }}</option>
                     <option value="(CA DAO)">{{ t.cat_ca_dao }}</option>
@@ -18,14 +18,6 @@
                     <option value="(TỤC NGỮ)">{{ t.cat_tuc_ngu }}</option>
                     <option value="(THÀNH NGỮ HÁN VIỆT)">{{ t.cat_thanh_ngu_han_viet }}</option>
                     <option value="(TỤC NGỮ HÁN VIỆT)">{{ t.cat_tuc_ngu_han_viet }}</option>
-                </select>
-            </div>
-            <div class="separator-line"></div>
-            <div class="category-select-wrapper">
-                <select id="resultCountSelect" aria-label="{{ t.result_count_aria }}">
-                    <option value="20" selected>{{ t.result_count_option | format(20) }}</option>
-                    <option value="50">{{ t.result_count_option | format(50) }}</option>
-                    <option value="100">{{ t.result_count_option | format(100) }}</option>
                 </select>
             </div>
             <div class="separator-line"></div>
@@ -39,20 +31,34 @@
         </div>
     </div>
 
-    <div class="example-questions">
-        <span class="example-title" id="suggested-label">{{ t.suggested_searches }}</span>
-        <div class="example-list" role="group" aria-labelledby="suggested-label">
-            <button type="button" class="example-btn">Tình yêu nam nữ</button>
-            <button type="button" class="example-btn">Quan niệm về hôn nhân</button>
-            <button type="button" class="example-btn">Châm biếm hài hước</button>
-            <button type="button" class="example-btn">Sự hờn dõi ghen tuông</button>
-            <button type="button" class="example-btn">Sự cần cù, nhẫn nại</button>
-            <button type="button" class="example-btn">Sự hiếu thảo</button>
-            <button type="button" class="example-btn">Quan niệm về cái đẹp</button>
-            <button type="button" class="example-btn">Phê phán những người lười biếng</button>
-            <button type="button" class="example-btn">Sự tích cực trong nghịch cảnh</button>
-            <button type="button" class="example-btn">Mối quan hệ giữa người</button>
+    <div class="search-options">
+        <div class="example-questions">
+            <span class="example-title" id="suggested-label">{{ t.suggested_searches }}</span>
+            <div class="example-list" role="group" aria-labelledby="suggested-label">
+                <button type="button" class="example-btn">Tình yêu nam nữ</button>
+                <button type="button" class="example-btn">Quan niệm về hôn nhân</button>
+                <button type="button" class="example-btn">Châm biếm hài hước</button>
+                <button type="button" class="example-btn">Sự hờn dõi ghen tuông</button>
+                <button type="button" class="example-btn">Sự cần cù, nhẫn nại</button>
+                <button type="button" class="example-btn">Sự hiếu thảo</button>
+                <button type="button" class="example-btn">Quan niệm về cái đẹp</button>
+                <button type="button" class="example-btn">Phê phán những người lười biếng</button>
+                <button type="button" class="example-btn">Sự tích cực trong nghịch cảnh</button>
+                <button type="button" class="example-btn">Mối quan hệ giữa người</button>
+            </div>
         </div>
+
+        <fieldset class="result-count" aria-label="{{ t.result_count_aria }}">
+            <legend class="result-count-label">{{ t.result_count_label }}</legend>
+            <div class="result-count-options">
+                {% for n in [20, 50, 100] %}
+                <label class="result-count-option">
+                    <input type="radio" name="resultCount" value="{{ n }}"{% if loop.first %} checked{% endif %}>
+                    <span>{{ n }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </fieldset>
     </div>
 
     <div class="results" id="results" aria-live="polite">
@@ -68,5 +74,6 @@
 {% endblock %}
 
 {% block script %}
+<script src="{{ url_for('static', filename='js/select-menu.js') }}"></script>
 <script src="{{ url_for('static', filename='js/search.js') }}"></script>
 {% endblock %}
